@@ -28,6 +28,8 @@ func FetchIPInfo(source string) (*database.IP, error) {
 		return fetchFromIppure()
 	case "ip2location.io":
 		return fetchFromIp2Location()
+	case "internetdata.io":
+		return fetchFromInternetData()
 	default:
 		return nil, fmt.Errorf("不支持的数据源: %s", source)
 	}
@@ -335,6 +337,74 @@ func fetchFromIp2Location() (*database.IP, error) {
 		IPType:    ipType,
 		Latitude:  result.Latitude,
 		Longitude: result.Longitude,
+		UpdatedAt: time.Now(),
+	}
+
+	return upsertIP(record)
+}
+
+// ────────────────────────────────────────────────
+// internetdata.io
+// ────────────────────────────────────────────────
+
+type internetDataResponse struct {
+	IP       string `json:"ip"`
+	IsBogon  bool   `json:"is_bogon"`
+	IsTor    bool   `json:"is_tor"`
+	IsRelay  bool   `json:"is_relay"`
+	Location struct {
+		Country string `json:"country"`
+	} `json:"location"`
+	ASN struct {
+		ASN  int    `json:"asn"`
+		Name string `json:"name"`
+	} `json:"asn"`
+}
+
+// /myip 直接查请求方的出口 IP，不用先问自己的 IP；走 IPv4，机器有 IPv6 时不能让它自己挑出口
+// 不用密钥，条款 https://internetdata.io/terms ，隐私 https://internetdata.io/privacy
+// 不带密钥只有国家、ASN、Tor 和中继标记，城市、经纬度、IP 类型、原生性都留空
+func fetchFromInternetData() (*database.IP, error) {
+	resp, err := ipv4Client.Get("https://api.internetdata.io/myip")
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("internetdata.io 查询失败: %d", resp.StatusCode)
+	}
+
+	var result internetDataResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, err
+	}
+
+	// 内网地址查不到 ASN 和国家
+	if result.IP == "" || result.IsBogon {
+		return nil, fmt.Errorf("internetdata.io 查询失败")
+	}
+
+	// 没有 ASN 的留空，不要显示成 AS0
+	asn := ""
+	if result.ASN.ASN != 0 {
+		asn = fmt.Sprintf("AS%d", result.ASN.ASN)
+	}
+
+	// Tor 和中继算代理，别的判断不了就留空
+	ipType := ""
+	if result.IsTor || result.IsRelay {
+		ipType = "proxy"
+	}
+
+	record := &database.IP{
+		Source:    "internetdata.io",
+		IPVersion: "v4",
+		IP:        result.IP,
+		ASN:       asn,
+		ASNOrg:    result.ASN.Name,
+		Country:   strings.ToUpper(result.Location.Country),
+		IPType:    ipType,
 		UpdatedAt: time.Now(),
 	}
 

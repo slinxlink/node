@@ -45,6 +45,7 @@ const sources = [
     { label: 'ippure.com', value: 'ippure.com' },
     { label: 'ip-api.com', value: 'ip-api.com' },
     { label: 'ip2location.io', value: 'ip2location.io' },
+    { label: 'internetdata.io', value: 'internetdata.io' },
 ]
 
 const current = computed(() =>
