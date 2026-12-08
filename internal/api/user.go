@@ -65,7 +65,7 @@ func SaveUser(c *gin.Context) {
 	} else {
 		var old database.User
 		database.DB.First(&old, u.ID)
-		database.DB.Omit("Upload", "Download", "AliveIP", "ResetAt").Save(&u)
+		database.DB.Omit("Upload", "Download", "AliveIP", "ResetAt", "CreatedAt").Save(&u)
 		if old.ResetCycle != u.ResetCycle || old.ResetDay != u.ResetDay {
 			database.DB.Model(&u).Update("reset_at", time.Now())
 		}

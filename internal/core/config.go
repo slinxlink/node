@@ -193,7 +193,7 @@ func loadDatabase() (db, error) {
 	}
 	for _, bus := range d.BoardUsers {
 		for _, bu := range bus {
-			d.UserNames = append(d.UserNames, fmt.Sprintf("BoardUser_%d", bu.UserID))
+			d.UserNames = append(d.UserNames, BoardUserName(bu.BoardID, bu.UserID))
 		}
 	}
 
@@ -533,7 +533,7 @@ func buildUsers(protocol string, users []database.User, boardUsers []database.Bo
 		result = append(result, buildUser(protocol, u.Name, u.UUID, u.Password, flow))
 	}
 	for _, u := range boardUsers {
-		result = append(result, buildUser(protocol, fmt.Sprintf("BoardUser_%d", u.UserID), u.UUID, u.Passwd, flow))
+		result = append(result, buildUser(protocol, BoardUserName(u.BoardID, u.UserID), u.UUID, u.Passwd, flow))
 	}
 	return result
 }

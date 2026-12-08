@@ -84,7 +84,7 @@ rules:
 		if g.Name == "_final" {
 			fmt.Fprintf(&sb, "  - GEOIP,LAN,🎯 直连,no-resolve\n")
 			fmt.Fprintf(&sb, "  - GEOSITE,CN,🎯 直连\n")
-			fmt.Fprintf(&sb, "  - GEOIP,CN,🎯 直连,no-resolve\n")
+			fmt.Fprintf(&sb, "  - GEOIP,CN,🎯 直连\n")
 			fmt.Fprintf(&sb, "  - MATCH,🐟 默认\n")
 			continue
 		}

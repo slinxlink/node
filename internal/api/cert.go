@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -32,6 +33,19 @@ func SaveCert(c *gin.Context) {
 		return
 	}
 
+	if p.ID != 0 {
+		var old database.Cert
+		if err := database.DB.First(&old, p.ID).Error; err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "证书不存在"})
+			return
+		}
+		if p.Mode != old.Mode {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "申请方式不能修改"})
+			return
+		}
+		p.Domain = old.Domain
+	}
+
 	if p.Mode == "manual" {
 		if p.CertContent == "" || p.KeyContent == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "证书内容或密钥内容不能为空"})
@@ -44,11 +58,6 @@ func SaveCert(c *gin.Context) {
 		c.JSON(http.StatusOK, p.Cert)
 		return
 	}
-	p.Domain = strings.TrimSpace(p.Domain)
-	if !util.ValidateDomain(p.Domain) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "域名格式不正确"})
-		return
-	}
 	if p.Acme == 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "请选择 ACME 账号"})
 		return
@@ -57,7 +66,26 @@ func SaveCert(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "请选择 DNS 账号"})
 		return
 	}
-	database.DB.Save(&p.Cert)
+	if p.ID != 0 {
+		database.DB.Model(&p.Cert).Select("acme", "dns", "auto_renew").Updates(&p.Cert)
+		database.DB.First(&p.Cert, p.ID)
+		c.JSON(http.StatusOK, p.Cert)
+		return
+	}
+
+	p.Domain = strings.TrimSpace(p.Domain)
+	if !util.ValidateDomain(p.Domain) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "域名格式不正确"})
+		return
+	}
+	if database.DB.Where("domain = ?", p.Domain).Take(&database.Cert{}).Error == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "该域名的证书已存在"})
+		return
+	}
+	if err := database.DB.Save(&p.Cert).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 	c.JSON(http.StatusOK, p.Cert)
 }
 
@@ -84,11 +112,37 @@ func DeleteCert(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "证书不存在"})
 		return
 	}
+	if msg := certInUse(dbCert); msg != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": msg})
+		return
+	}
 	if err := cert.RemoveCert(&dbCert); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "ok"})
+}
+
+func certInUse(dbCert database.Cert) string {
+	var config database.Config
+	database.DB.First(&config)
+	if config.Domain != "" && config.Domain == dbCert.Domain {
+		return "该证书正在被面板使用"
+	}
+
+	var inbounds []database.Inbound
+	database.DB.Select("certs").Find(&inbounds)
+	for _, ib := range inbounds {
+		var ids []uint
+		json.Unmarshal([]byte(ib.Certs), &ids)
+		for _, id := range ids {
+			if id == dbCert.ID {
+				return "该证书有入站正在使用"
+			}
+		}
+	}
+
+	return ""
 }
 
 func GetCertContent(c *gin.Context) {
@@ -158,6 +212,10 @@ func SaveAcme(c *gin.Context) {
 
 func DeleteAcme(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Param("id"))
+	if database.DB.Where("acme = ?", id).Take(&database.Cert{}).Error == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "该 ACME 账号有证书正在使用"})
+		return
+	}
 	database.DB.Delete(&database.Acme{}, id)
 	util.Info("[acme] 删除账号: %d", id)
 	c.JSON(http.StatusOK, gin.H{"message": "ok"})
@@ -196,6 +254,10 @@ func SaveDnsAccount(c *gin.Context) {
 
 func DeleteDnsAccount(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Param("id"))
+	if database.DB.Where("dns = ?", id).Take(&database.Cert{}).Error == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "该 DNS 账号有证书正在使用"})
+		return
+	}
 	database.DB.Delete(&database.DnsAccount{}, id)
 	util.Info("[dns] 删除 DNS 账号: %d", id)
 	c.JSON(http.StatusOK, gin.H{"message": "ok"})

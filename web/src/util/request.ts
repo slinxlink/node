@@ -12,12 +12,13 @@ export const request = async (url: string, options: RequestInit = {}) => {
         },
     })
 
-    if (res.status === 401) {
-        if (!url.includes('/auth/login')) {
+    // 会话过期：跳登录，请求永远挂起，不把空数据交给页面
+    if (res.status === 401 && !url.includes('/auth/login')) {
+        if (localStorage.getItem('token')) {
             localStorage.removeItem('token')
             router.push('/login')
-            return {}
         }
+        return new Promise(() => {})
     }
 
     if (!res.ok) {

@@ -59,7 +59,7 @@ func collect(b database.Board) []ReportUser {
 		}
 	}
 
-	for uid, t := range core.TakeBoardTraffic() {
+	for uid, t := range core.TakeBoardTraffic(b.ID) {
 		if t.Upload == 0 && t.Download == 0 {
 			continue
 		}
@@ -70,8 +70,8 @@ func collect(b database.Board) []ReportUser {
 		database.DB.Model(&database.BoardUser{}).
 			Where("board_id = ? AND user_id = ?", b.ID, uid).
 			Updates(map[string]interface{}{
-				"upload":   gorm.Expr("upload + ?", t.Upload),
-				"download": gorm.Expr("download + ?", t.Download),
+				"upload":   gorm.Expr("COALESCE(upload, 0) + ?", t.Upload),
+				"download": gorm.Expr("COALESCE(download, 0) + ?", t.Download),
 			})
 	}
 
@@ -84,9 +84,7 @@ func collect(b database.Board) []ReportUser {
 
 			ips := map[int][]string{}
 			for _, u := range online {
-				var uid int
-				fmt.Sscanf(u.Name, "BoardUser_%d", &uid)
-				if uid > 0 {
+				if bid, uid := core.ParseBoardUser(u.Name); bid == b.ID && uid > 0 {
 					ips[uid] = append(ips[uid], u.IP)
 				}
 			}

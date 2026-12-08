@@ -121,7 +121,10 @@ function remove(row: Row) {
                 await deleteCert(row.id as number)
                 await loadCert()
             } catch (err) {
-                toast.failure((err as { error?: string })?.error || '删除失败')
+                let message = '删除失败'
+                const error = (err as { error?: string })?.error
+                if (error) message += ` - ${error}`
+                toast.failure(message)
                 return false
             }
         },
@@ -231,7 +234,10 @@ function removeAcmeAccount(row: Row) {
                 await deleteAcme(row.id as number)
                 await loadAcme()
             } catch (err) {
-                toast.failure((err as { error?: string })?.error || '删除失败')
+                let message = '删除失败'
+                const error = (err as { error?: string })?.error
+                if (error) message += ` - ${error}`
+                toast.failure(message)
                 return false
             }
         },
@@ -294,7 +300,10 @@ function removeDnsAccount(row: Row) {
                 await deleteDns(row.id as number)
                 await loadDns()
             } catch (err) {
-                toast.failure((err as { error?: string })?.error || '删除失败')
+                let message = '删除失败'
+                const error = (err as { error?: string })?.error
+                if (error) message += ` - ${error}`
+                toast.failure(message)
                 return false
             }
         },

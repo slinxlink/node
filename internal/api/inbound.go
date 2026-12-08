@@ -129,7 +129,7 @@ func SaveInbound(c *gin.Context) {
 	} else {
 		var old database.Inbound
 		database.DB.First(&old, ib.ID)
-		database.DB.Omit("Upload", "Download", "ResetAt").Save(&ib)
+		database.DB.Omit("Upload", "Download", "ResetAt", "CreatedAt").Save(&ib)
 		if old.ResetCycle != ib.ResetCycle || old.ResetDay != ib.ResetDay {
 			database.DB.Model(&ib).Update("reset_at", time.Now())
 		}

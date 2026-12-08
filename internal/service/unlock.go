@@ -599,8 +599,9 @@ func checkChatGPT() UnlockResult {
 	return UnlockResult{Platform: "chatgpt", Status: "false"}
 }
 
-// 页面里的 45631641 是 Gemini 是否对当前地区开放的开关：嵌在转义 JSON 里，写成 \"45631641\":true
-var geminiFlag = regexp.MustCompile(`45631641\\?":true`)
+// 页面里嵌有 Google 判定的三位地区码，格式 200,"JPN",null,null；中国大陆、伊朗、俄罗斯、朝鲜、叙利亚、古巴、白俄罗斯、阿富汗不可用
+var geminiBlocked = regexp.MustCompile(`200,"(CHN|IRN|RUS|PRK|SYR|CUB|BLR|AFG)",null,null`)
+var geminiRegion = regexp.MustCompile(`200,"[A-Z]{3}",null,null`)
 
 func checkGemini() UnlockResult {
 	req, _ := http.NewRequest("GET", "https://gemini.google.com", nil)
@@ -614,7 +615,7 @@ func checkGemini() UnlockResult {
 	body, _ := io.ReadAll(resp.Body)
 	content := string(body)
 
-	if !geminiFlag.MatchString(content) {
+	if !geminiRegion.MatchString(content) || geminiBlocked.MatchString(content) {
 		return UnlockResult{Platform: "gemini", Status: "false"}
 	}
 

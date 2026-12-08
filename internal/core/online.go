@@ -16,7 +16,7 @@ func CollectOnline() error {
 
 	ips := map[string][]string{}
 	for _, u := range online {
-		if boardUserID(u.Name) > 0 {
+		if _, uid := ParseBoardUser(u.Name); uid > 0 {
 			continue
 		}
 		ips[u.Name] = append(ips[u.Name], u.IP)

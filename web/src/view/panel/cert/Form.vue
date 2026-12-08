@@ -3,7 +3,7 @@
     <div class="form">
         <Field>
             <template #prefix>申请方式</template>
-            <Select v-model:value="form.Mode" :items="modes" :disabled="mode === 'reapply'" />
+            <Select v-model:value="form.Mode" :items="modes" :disabled="mode !== 'add'" />
         </Field>
 
         <template v-if="form.Mode !== 'manual'">

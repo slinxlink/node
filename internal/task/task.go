@@ -2,6 +2,7 @@ package task
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 )
@@ -93,7 +94,13 @@ func (l *Logger) Println(args ...interface{}) {
 }
 
 func (l *Logger) Printf(format string, args ...interface{}) {
-	l.t.Log("INFO", fmt.Sprintf(format, args...))
+	msg := fmt.Sprintf(format, args...)
+	for _, skip := range []string{"Checking DNS record propagation", "Wait for propagation", "Could not find solver for"} {
+		if strings.Contains(msg, skip) {
+			return
+		}
+	}
+	l.t.Log("INFO", msg)
 }
 
 func (l *Logger) Infof(format string, args ...interface{}) {

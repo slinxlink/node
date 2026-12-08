@@ -92,7 +92,7 @@ func applyDNS(cert *database.Cert, t *task.Task) {
 	}
 
 	t.Log("INFO", "配置 DNS 验证...")
-	if err := setDNSProvider(client, &dns); err != nil {
+	if err := setDNSProvider(client, &dns, t); err != nil {
 		t.Log("ERROR", "配置 DNS 失败: "+err.Error())
 		return
 	}
@@ -164,11 +164,17 @@ func ApplyManual(cert *database.Cert, certContent, keyContent string) error {
 		return fmt.Errorf("解析证书失败: %w", err)
 	}
 
+	domain := x509cert.Subject.CommonName
 	if len(x509cert.DNSNames) > 0 {
-		cert.Domain = x509cert.DNSNames[0]
-	} else {
-		cert.Domain = x509cert.Subject.CommonName
+		domain = x509cert.DNSNames[0]
 	}
+	if cert.ID != 0 && domain != cert.Domain {
+		return fmt.Errorf("证书域名不一致")
+	}
+	if cert.ID == 0 && database.DB.Where("domain = ?", domain).Take(&database.Cert{}).Error == nil {
+		return fmt.Errorf("该域名的证书已存在")
+	}
+	cert.Domain = domain
 
 	if err := writeCertFiles(cert, []byte(certContent), []byte(keyContent)); err != nil {
 		return err
@@ -177,10 +183,14 @@ func ApplyManual(cert *database.Cert, certContent, keyContent string) error {
 	return nil
 }
 
-func setDNSProvider(client *lego.Client, dns *database.DnsAccount) error {
+func setDNSProvider(client *lego.Client, dns *database.DnsAccount, t *task.Task) error {
 	opts := []dns01.ChallengeOption{
 		dns01.AddRecursiveNameservers([]string{"1.1.1.1:53", "8.8.8.8:53"}),
-		dns01.DisableAuthoritativeNssPropagationRequirement(),
+		dns01.WrapPreCheck(func(domain, fqdn, value string, check dns01.PreCheckFunc) (bool, error) {
+			t.Log("INFO", "等待 DNS 记录生效...")
+			time.Sleep(30 * time.Second)
+			return true, nil
+		}),
 	}
 
 	switch dns.Provider {
@@ -243,7 +253,9 @@ func writeCertFiles(cert *database.Cert, certPEM, keyPEM []byte) error {
 	cert.CertPath = certPath
 	cert.KeyPath = keyPath
 	cert.ExpireAt = expireAt
-	database.DB.Save(cert)
+	if err := database.DB.Save(cert).Error; err != nil {
+		return fmt.Errorf("保存证书记录失败: %w", err)
+	}
 
 	return nil
 }

@@ -22,7 +22,7 @@ type Traffic struct {
 
 var (
 	boardMu      sync.Mutex
-	boardTraffic = map[int]*Traffic{}
+	boardTraffic = map[uint]map[int]*Traffic{}
 )
 
 func queryTraffic() (users, inbounds map[string]*Traffic, err error) {
@@ -90,8 +90,8 @@ func CollectTraffic() error {
 				continue
 			}
 
-			if uid := boardUserID(name); uid > 0 {
-				addBoardTraffic(uid, t)
+			if bid, uid := ParseBoardUser(name); uid > 0 {
+				addBoardTraffic(bid, uid, t)
 				continue
 			}
 
@@ -122,34 +122,42 @@ func addTraffic(query *gorm.DB, t *Traffic) error {
 	}).Error
 }
 
-func boardUserID(name string) int {
+func BoardUserName(bid uint, uid int) string {
+	return fmt.Sprintf("Board_%d_User_%d", bid, uid)
+}
+
+func ParseBoardUser(name string) (uint, int) {
+	var bid uint
 	var uid int
-	if n, _ := fmt.Sscanf(name, "BoardUser_%d", &uid); n != 1 {
-		return 0
+	if n, _ := fmt.Sscanf(name, "Board_%d_User_%d", &bid, &uid); n != 2 {
+		return 0, 0
 	}
-	return uid
+	return bid, uid
 }
 
-func addBoardTraffic(uid int, t *Traffic) {
+func addBoardTraffic(bid uint, uid int, t *Traffic) {
 	boardMu.Lock()
 	defer boardMu.Unlock()
 
-	if boardTraffic[uid] == nil {
-		boardTraffic[uid] = &Traffic{}
+	if boardTraffic[bid] == nil {
+		boardTraffic[bid] = map[int]*Traffic{}
 	}
-	boardTraffic[uid].Upload += t.Upload
-	boardTraffic[uid].Download += t.Download
+	if boardTraffic[bid][uid] == nil {
+		boardTraffic[bid][uid] = &Traffic{}
+	}
+	boardTraffic[bid][uid].Upload += t.Upload
+	boardTraffic[bid][uid].Download += t.Download
 }
 
-func TakeBoardTraffic() map[int]Traffic {
+func TakeBoardTraffic(bid uint) map[int]Traffic {
 	boardMu.Lock()
 	defer boardMu.Unlock()
 
-	result := make(map[int]Traffic, len(boardTraffic))
-	for uid, t := range boardTraffic {
+	result := make(map[int]Traffic, len(boardTraffic[bid]))
+	for uid, t := range boardTraffic[bid] {
 		result[uid] = *t
 	}
-	boardTraffic = map[int]*Traffic{}
+	delete(boardTraffic, bid)
 
 	return result
 }

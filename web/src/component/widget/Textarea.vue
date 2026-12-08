@@ -45,7 +45,7 @@ function onInput(e: Event) {
 
     .trailing {
         position: absolute;
-        top: 7px;
+        top: 10px;
         right: 10px;
         display: flex;
         align-items: center;
