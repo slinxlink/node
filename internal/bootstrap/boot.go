@@ -77,6 +77,7 @@ func Boot(fs embed.FS) {
 	job.CoreLogRotate()
 	job.CertRenew()
 	job.RulesetRefresh()
+	job.AdSync()
 
 	// ── 10. 收尾：更新启动时间、获取公网 IP ──────────────────────────────────
 	database.DB.Model(&database.Config{}).Where("id = 1").Update("started_at", time.Now())

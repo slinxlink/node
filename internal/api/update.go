@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/slinxlink/node/internal/app"
@@ -13,7 +14,7 @@ func GetVersion(c *gin.Context) {
 }
 
 func CheckUpdate(c *gin.Context) {
-	result, err := update.Check(app.Version)
+	result, err := update.Panel.Check(app.Version)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -22,9 +23,16 @@ func CheckUpdate(c *gin.Context) {
 }
 
 func Update(c *gin.Context) {
-	if err := update.Update(app.Version); err != nil {
+	restart, err := update.Panel.Update(app.Version)
+	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if restart {
+		c.Header("Connection", "close")
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "ok"})
+	if restart {
+		time.AfterFunc(restartDelay, update.Panel.Restart)
+	}
 }

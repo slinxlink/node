@@ -12,7 +12,7 @@
                 <Icon name="refresh" />
                 重启
             </Button>
-            <Button disabled>
+            <Button @click="openCoreVersions(core?.Version, load)">
                 <Icon name="commit" />
                 {{ core?.Version }}
             </Button>
@@ -27,6 +27,8 @@ import Icon from '@/component/widget/Icon.vue'
 import Status from '@/component/widget/Status.vue'
 import { getCore, getCoreStatus, stopCore, startCore, restartCore } from '@/api/core'
 import type { Core } from '@/api/core'
+import { openCoreVersions } from '@/composable/coreVersion'
+import { CORE_LIMIT, coreReady, waitRestart } from '@/composable/restart'
 import { toast } from '@/composable/toast'
 
 const core = ref<Core>()
@@ -50,7 +52,12 @@ async function run(action: () => Promise<unknown>) {
 
 const start = () => run(startCore)
 const stop = () => run(stopCore)
-const restart = () => run(restartCore)
+const restart = () =>
+    run(async () => {
+        await restartCore()
+        await waitRestart(coreReady, CORE_LIMIT)
+        toast.success('重启成功')
+    })
 
 let timer: ReturnType<typeof setInterval>
 

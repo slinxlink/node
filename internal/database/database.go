@@ -43,6 +43,7 @@ func Init() (bool, error) {
 		&IP{},
 		&Unlock{},
 		&BackRoute{},
+		&Ad{},
 	); err != nil {
 		return false, err
 	}
@@ -106,8 +107,6 @@ func initConfig() (bool, error) {
 		BBR: true,
 
 		BoardEnable: false,
-
-		Repo: "https://github.com/slinxlink/node",
 	}
 
 	return true, DB.Create(&config).Error
@@ -190,7 +189,6 @@ func patchDefaults() {
 	patchInt(&config.SubPort, 2096, &configDirty)
 	patchStr(&config.LogLevel, "info", &configDirty)
 	patchStr(&config.LogPath, "data/slinx.log", &configDirty)
-	patchStr(&config.Repo, "https://github.com/slinxlink/node", &configDirty)
 	if configDirty {
 		DB.Save(&config)
 	}

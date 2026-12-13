@@ -164,7 +164,7 @@ func Start(version string) {
 		{label: "重置用户名&密码", selectable: true, action: func() string { return resetCredentials() }},
 		{label: "查看登录信息", selectable: true, action: func() string { return showLoginInfo() }},
 		{divider: true},
-		{label: "更新", selectable: true, asyncAction: update()},
+		{label: "更新", selectable: true, asyncAction: updatePanel()},
 		{label: "卸载", selectable: true, action: func() string { return uninstall() }},
 	}
 

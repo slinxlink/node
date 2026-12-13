@@ -1,0 +1,32 @@
+name: watch
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # 每个系列(1.14 起)的最新稳定版，还没发布过的就编译
+      - name: 检测新版本
+        run: |
+          versions=$(gh api 'repos/SagerNet/sing-box/releases?per_page=100' \
+              --jq '.[] | select(.prerelease | not) | .tag_name' \
+              | sed -nE 's/^v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' \
+              | sort -Vr | awk -F. '($1 > 1 || $2 >= 14) && !seen[$1 "." $2]++')
+          for v in $versions; do
+              if ! gh release view "sing-box-$v" >/dev/null 2>&1; then
+                  echo "编译 $v"
+                  gh workflow run core.yml -f version="$v" -f check=true
+              fi
+          done

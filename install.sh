@@ -154,7 +154,7 @@ fi
 echo -e "${PINK}最新版本: ${RELEASE}${PLAIN}"
 
 step "检测最新 sing-box 核心版本"
-CORE_VERSION=$(curl -s "https://api.github.com/repos/slinxlink/node/releases" | grep '"tag_name"' | grep 'sing-box-' | head -1 | sed 's/.*"sing-box-\(.*\)".*/\1/')
+CORE_VERSION=$(curl -s "https://api.github.com/repos/slinxlink/node/git/matching-refs/tags/sing-box-" | grep -o '"refs/tags/sing-box-[0-9.]*"' | grep -o '[0-9][0-9.]*' | sort -V | tail -1)
 if [[ -z "$CORE_VERSION" ]]; then
     echo -e "${RED}获取 sing-box 版本号失败${PLAIN}"
     exit 1

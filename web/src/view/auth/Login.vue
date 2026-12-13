@@ -24,6 +24,7 @@
                 <h3>自由互联 连接世界</h3>
             </hgroup>
         </div>
+        <Ad class="promo" />
     </Page>
 </template>
 
@@ -32,6 +33,7 @@ import Page from '@/component/layout/Page.vue'
 import Divider from '@/component/layout/Divider.vue'
 import Input from '@/component/widget/Input.vue'
 import Button from '@/component/widget/Button.vue'
+import Ad from '@/component/module/Ad.vue'
 import { login } from '@/api/auth'
 import { toast } from '@/composable/toast'
 import { bind, unbind } from '@/util/keyboard'
@@ -61,7 +63,7 @@ async function submit() {
 // 回车提交；表单里的 submit 按钮已经处理了输入框内的回车，这里只管焦点不在输入框的情况
 const keys = bind({
     Enter: (e) => {
-        if ((e.target as HTMLElement).tagName === 'BUTTON') return
+        if (['A', 'BUTTON'].includes((e.target as HTMLElement).tagName)) return
         submit()
     },
 })
@@ -75,6 +77,12 @@ onUnmounted(() => unbind(keys))
         justify-content: center;
     }
 
+    &:deep(.promo) {
+        width: 100%;
+        max-width: 400px;
+        margin: 0 auto 20px;
+    }
+
     .box {
         display: flex;
         flex-direction: column;
@@ -82,7 +90,7 @@ onUnmounted(() => unbind(keys))
         width: 100%;
         max-width: 400px;
         min-width: 0;
-        margin: 20px auto;
+        margin: 20px auto 0;
         padding: 30px 20px 20px;
         border-radius: 20px;
         background-color: var(--background-300);

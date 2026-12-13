@@ -1,0 +1,39 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: 编译
+        run: ./build/slinx.sh "$GITHUB_REF_NAME"
+
+      # 发布说明取 tag 所在提交的正文(去掉第一行版本号和署名)
+      - name: 发布
+        run: |
+          git log -1 --format=%b "$GITHUB_SHA" | sed -E '/^Co-Authored-By:/d; s/^(新增|优化|修复)$/## \1\n/' > notes.md
+          files=(dist/slinx_linux_amd64 dist/slinx_linux_arm64)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+              gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+              gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+              gh release create "$GITHUB_REF_NAME" "${files[@]}" \
+                  --title "$GITHUB_REF_NAME" \
+                  --notes-file notes.md \
+                  --latest
+          fi

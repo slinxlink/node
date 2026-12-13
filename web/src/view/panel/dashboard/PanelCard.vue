@@ -27,6 +27,7 @@ import Icon from '@/component/widget/Icon.vue'
 import Image from '@/component/widget/Image.vue'
 import Update from '@/view/panel/dashboard/Update.vue'
 import { getVersion, checkUpdate, doUpdate } from '@/api/update'
+import { PANEL_LIMIT, panelReady, waitRestart } from '@/composable/restart'
 import { modal } from '@/composable/modal'
 import { toast } from '@/composable/toast'
 
@@ -65,8 +66,8 @@ function openUpdate() {
                 toast.failure((err as { error?: string })?.error || '更新失败')
                 return false
             }
-            toast.success('更新成功，等待重启中...')
-            setTimeout(() => window.location.reload(), 3000)
+            await waitRestart(panelReady(latest.value), PANEL_LIMIT)
+            window.location.reload()
         },
     })
 }

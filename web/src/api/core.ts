@@ -52,3 +52,8 @@ export const getCoreConfig = (): Promise<string> => {
         headers: { Authorization: `Bearer ${token}` },
     }).then((res) => res.text())
 }
+
+export const getCoreVersions = (): Promise<{ data: string[] }> => request('/api/core/versions')
+
+export const switchCore = (version: string): Promise<{ restart: boolean }> =>
+    request(`/api/core/switch/${version}`, { method: 'POST' })

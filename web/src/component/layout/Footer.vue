@@ -3,7 +3,7 @@
     <footer class="footer">
         <div class="copyright">
             <span>&copy; 2026 - {{ year }} Powered by</span>
-            <Anchor variant="text" href="https://github.com/slinxlink" external>SLINX</Anchor>
+            <Anchor variant="text" href="https://slinx.link" external>SLINX</Anchor>
         </div>
         <ThemeButton v-if="theme" />
     </footer>

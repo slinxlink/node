@@ -15,7 +15,7 @@ import Connect from '@/view/panel/board/Connect.vue'
 import Form from '@/view/panel/board/Form.vue'
 import Info from '@/view/panel/board/Info.vue'
 import { display } from '@/view/panel/inbound/display'
-import { getBoards, deleteBoard, toggleBoard } from '@/api/board'
+import { getBoards, deleteBoard, refreshBoard, toggleBoard } from '@/api/board'
 import type { Board } from '@/api/board'
 import { getInbounds } from '@/api/inbound'
 import type { Inbound } from '@/api/inbound'
@@ -41,7 +41,10 @@ const rows = computed<Row[]>(() =>
     boards.value.map((item) => ({
         id: item.ID,
         name: item.Name || '-',
+        type: item.Type,
         host: item.Host,
+        node: item.NodeID,
+        interval: item.SyncInterval,
         inbound: inboundText(item.Inbound),
         protocol: inbounds.value.find((i) => i.ID === item.Inbound)?.Protocol ?? '',
         enable: item.Enable,
@@ -63,6 +66,24 @@ async function toggle(id: number) {
     } catch (err) {
         toast.failure((err as { error?: string })?.error || '操作失败')
     }
+}
+
+function refresh(row: Row) {
+    modal.show({
+        title: '重新拉取配置',
+        detail: bb`将按面板配置重建对接 ${row.name as string} 的入站，手动修改的设置会丢失`,
+        onConfirm: async () => {
+            try {
+                await refreshBoard(row.id as number)
+                await load()
+            } catch (err) {
+                toast.failure((err as { error?: string })?.error || '拉取失败')
+                return false
+            }
+
+            toast.success('拉取成功')
+        },
+    })
 }
 
 function remove(row: Row) {
@@ -92,7 +113,9 @@ const columns = [
         }),
     },
     { key: 'name', label: '备注' },
+    { key: 'type', label: '面板类型' },
     { key: 'host', label: '面板地址' },
+    { key: 'node', label: '节点 ID' },
     {
         key: 'inbound',
         label: '关联入站',
@@ -102,6 +125,7 @@ const columns = [
             text: row.inbound as string,
         }),
     },
+    { key: 'interval', label: '同步间隔 (s)' },
     { key: 'created', label: '创建时间' },
 ]
 
@@ -174,6 +198,7 @@ const motion: Motion[] = [
 const actions = [
     { icon: 'info', tip: '信息', onClick: info },
     { icon: 'edit', tip: '编辑', onClick: edit },
+    { icon: 'refresh', tip: '重新拉取配置', onClick: refresh },
     { icon: 'delete', tip: '删除', danger: true, onClick: remove },
 ]
 

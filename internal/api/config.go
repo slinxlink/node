@@ -115,7 +115,6 @@ func ResetConfig(c *gin.Context) {
 		LogPath:           "data/slinx.log",
 		BBR:               true,
 		BoardEnable:       false,
-		Repo:              "https://github.com/slinxlink/node",
 	}
 	config.ID = prev.ID
 

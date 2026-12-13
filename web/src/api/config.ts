@@ -23,7 +23,6 @@ export interface Config {
 
     BBR: boolean
 
-    Repo: string
     StartedAt: string
     Dir: string
 }

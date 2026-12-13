@@ -2,10 +2,12 @@ package api
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/slinxlink/node/internal/core"
 	"github.com/slinxlink/node/internal/database"
+	"github.com/slinxlink/node/internal/update"
 	"github.com/slinxlink/node/internal/util"
 )
 
@@ -59,12 +61,22 @@ func StopCore(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "ok"})
 }
 
+// 经由本节点访问面板时，重启核心会掐断连接，所以先返回结果再重启
+const restartDelay = time.Second
+
+func restartCoreLater() {
+	time.AfterFunc(restartDelay, func() {
+		if err := core.Default.Restart(); err != nil {
+			util.Error("[core] 核心重启失败: %v", err)
+		}
+	})
+}
+
 func RestartCore(c *gin.Context) {
-	if err := core.Default.Restart(); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
+	// 让浏览器丢掉旧连接，重启后的请求走新连接
+	c.Header("Connection", "close")
 	c.JSON(http.StatusOK, gin.H{"message": "ok"})
+	restartCoreLater()
 }
 
 func GetCoreConfig(c *gin.Context) {
@@ -83,4 +95,29 @@ func GetCoreProcess(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, info)
+}
+
+func GetCoreVersions(c *gin.Context) {
+	versions, err := update.Core.Versions()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取版本列表失败"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": versions})
+}
+
+func SwitchCore(c *gin.Context) {
+	if err := update.Core.Switch(c.Param("version")); err != nil {
+		util.Error("[update] 核心切换失败: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	restart := core.Default.Status() == "running"
+	if restart {
+		c.Header("Connection", "close")
+	}
+	c.JSON(http.StatusOK, gin.H{"restart": restart})
+	if restart {
+		restartCoreLater()
+	}
 }
