@@ -1,0 +1,61 @@
+name: core
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: sing-box 版本号，如 1.14.9
+        required: true
+      check:
+        description: 发布前校验配置模板（定时检测会开启）
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: 检查版本号
+        run: '[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: 编译
+        run: ./build/core.sh "$VERSION"
+
+      # 校验不过说明上游配置写法变了，停掉每日检测，处理好后到 Actions 页手动启用
+      - name: 校验
+        if: inputs.check
+        run: |
+          gunzip -kf dist/sing-box_linux_amd64.gz
+          if ! ./build/check.sh dist/sing-box_linux_amd64; then
+              gh workflow disable watch.yml
+              exit 1
+          fi
+
+      # 核心不能标 latest，面板更新和安装脚本靠 latest 找面板版本
+      - name: 发布
+        run: |
+          tag="sing-box-$VERSION"
+          files=(dist/sing-box_linux_amd64.gz dist/sing-box_linux_arm64.gz)
+          if gh release view "$tag" >/dev/null 2>&1; then
+              gh release upload "$tag" "${files[@]}" --clobber
+          else
+              gh release create "$tag" "${files[@]}" \
+                  --target "$GITHUB_SHA" \
+                  --title "$tag" \
+                  --notes "上游更新说明: https://github.com/SagerNet/sing-box/releases/tag/v$VERSION" \
+                  --latest=false
+          fi

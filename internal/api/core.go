@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/slinxlink/node/internal/core"
 	"github.com/slinxlink/node/internal/database"
+	"github.com/slinxlink/node/internal/update"
 	"github.com/slinxlink/node/internal/util"
 )
 
@@ -83,4 +84,22 @@ func GetCoreProcess(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, info)
+}
+
+func GetCoreVersions(c *gin.Context) {
+	versions, err := update.Core.Versions()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取版本列表失败"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": versions})
+}
+
+func SwitchCore(c *gin.Context) {
+	if err := update.Core.Switch(c.Param("version")); err != nil {
+		util.Error("[update] 核心切换失败: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "ok"})
 }

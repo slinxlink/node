@@ -11,6 +11,7 @@ func RegisterRoute(engine *gin.Engine) {
 	public := engine.Group("/api")
 	{
 		public.POST("/auth/login", Login)
+		public.GET("/ad", GetAd)
 	}
 
 	// 内部
@@ -44,6 +45,8 @@ func RegisterRoute(engine *gin.Engine) {
 		private.POST("/core/restart", RestartCore)
 		private.GET("/core/config", GetCoreConfig)
 		private.GET("/core/process", GetCoreProcess)
+		private.GET("/core/versions", GetCoreVersions)
+		private.POST("/core/switch/:version", SwitchCore)
 
 		// 入站
 		private.GET("/inbound", GetInbounds)
@@ -64,6 +67,7 @@ func RegisterRoute(engine *gin.Engine) {
 		private.GET("/board", GetBoards)
 		private.PUT("/board/save", SaveBoard)
 		private.POST("/board/connect", ConnectBoard)
+		private.PUT("/board/:id/refresh", RefreshBoard)
 		private.DELETE("/board/:id", DeleteBoard)
 		private.PUT("/board/:id/toggle", ToggleBoard)
 		private.GET("/board/:id/user", GetBoardUser)

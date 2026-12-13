@@ -27,7 +27,6 @@ type Config struct {
 
 	BBR bool
 
-	Repo      string
 	StartedAt time.Time
 
 	Dir string `gorm:"-" json:"Dir"`
@@ -349,3 +348,16 @@ type BackRoute struct {
 }
 
 func (BackRoute) TableName() string { return "back_route" }
+
+type Ad struct {
+	ID        uint `gorm:"primarykey"`
+	Title     string
+	Subtitle  string
+	Content   string
+	Link      string
+	Etag      string
+	Logo      string
+	CheckedAt time.Time
+}
+
+func (Ad) TableName() string { return "ad" }

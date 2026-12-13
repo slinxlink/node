@@ -11,14 +11,12 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/slinxlink/node/internal/database"
+	"github.com/slinxlink/node/internal/update"
 	"github.com/slinxlink/node/internal/util"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
-
-const releasesURL = "https://github.com/slinxlink/node/releases"
-const releasesAPIURL = "https://api.github.com/repos/slinxlink/node/releases/latest"
 
 var dir = func() string {
 	exe, _ := os.Executable()
@@ -172,38 +170,22 @@ func showLoginInfo() string {
 	)
 }
 
-func update() func() tea.Cmd {
+func updatePanel() func() tea.Cmd {
 	return func() tea.Cmd {
 		return func() tea.Msg {
-			out := runCmd("curl", "-s", releasesAPIURL)
-			for _, line := range strings.Split(out, "\n") {
-				line = strings.TrimSpace(line)
-				if strings.HasPrefix(line, `"tag_name"`) {
-					parts := strings.SplitN(line, ":", 2)
-					if len(parts) == 2 {
-						latestVersion := strings.Trim(strings.TrimSpace(parts[1]), `",`)
-						if latestVersion == Version {
-							return updateResultMsg(renderStatus("无需更新", "当前已为最新版本", true))
-						}
-					}
-					break
-				}
-			}
+			util.InitLog("", "info", false)
+			os.Chdir(dir) // 核心路径是相对面板目录的
 
-			arch := runCmd("uname", "-m")
-			if arch == "x86_64" {
-				arch = "amd64"
-			} else {
-				arch = "arm64"
+			result, err := update.Panel.Check(Version)
+			if err != nil {
+				return updateResultMsg(renderStatus("更新", "版本检测失败", false))
 			}
-
-			url := fmt.Sprintf("%s/latest/download/slinx_linux_%s", releasesURL, arch)
-			if err := exec.Command("wget", "-q", "-O", filepath.Join(dir, "slinx"), url).Run(); err != nil {
-				return updateResultMsg(renderStatus("更新", "下载失败", false))
+			if !result.HasUpdate {
+				return updateResultMsg(renderStatus("无需更新", "当前已为最新版本", true))
 			}
-
-			runCmd("chmod", "+x", filepath.Join(dir, "slinx"))
-			runCmd("systemctl", "restart", "slinx")
+			if err := update.Panel.Update(Version); err != nil {
+				return updateResultMsg(renderStatus("更新", err.Error(), false))
+			}
 			return updateResultMsg(renderStatus("更新", "更新成功", true))
 		}
 	}

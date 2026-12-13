@@ -23,7 +23,7 @@
         </Field>
         <Field>
             <template #prefix>面板类型</template>
-            <Select v-model:value="form.Type" :items="types" />
+            <Select v-model:value="form.Type" :items="boardTypes" />
         </Field>
         <Field>
             <template #prefix>同步间隔 (s)</template>
@@ -42,7 +42,7 @@ import Input from '@/component/widget/Input.vue'
 import Select from '@/component/widget/Select.vue'
 import Toggle from '@/component/widget/Toggle.vue'
 import type { Board } from '@/api/board'
-import { saveBoard } from '@/api/board'
+import { boardTypes, saveBoard } from '@/api/board'
 import type { Inbound } from '@/api/inbound'
 import { toast } from '@/composable/toast'
 
@@ -50,8 +50,6 @@ const props = defineProps<{
     inbounds: Inbound[]
     board?: Board // 不传是添加，传了是编辑
 }>()
-
-const types = [{ label: 'SLINX', value: 'SLINX' }]
 
 // 数字都用字符串存着，提交时再转；Inbound 是入站 ID
 const form = ref({

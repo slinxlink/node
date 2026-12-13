@@ -9,7 +9,7 @@
                 <div class="group">
                     <div class="gtitle">核心</div>
                     <div class="card">
-                        <Field>
+                        <Field class="run">
                             <template #prefix>
                                 <hgroup>
                                     <strong>运行状态</strong>
@@ -24,6 +24,10 @@
                             <Button class="action tight" variant="border" @click="restart">
                                 <Icon name="refresh" />
                                 重启
+                            </Button>
+                            <Button class="action tight" variant="border" @click="openCoreVersions(core?.Version, load)">
+                                <Icon name="commit" />
+                                切换版本
                             </Button>
                         </Field>
                     </div>
@@ -140,6 +144,7 @@ import {
     updateCore,
 } from '@/api/core'
 import type { Core } from '@/api/core'
+import { openCoreVersions } from '@/composable/coreVersion'
 import { modal } from '@/composable/modal'
 import { toast } from '@/composable/toast'
 
@@ -348,6 +353,18 @@ onUnmounted(() => clearInterval(timer))
 
     hr {
         margin-block: 10px;
+    }
+
+    /* 运行状态这行按钮多：手机上标题单独一行，状态和按钮排在下面，放不下就整个换行 */
+    @media (max-width: 768px) {
+        .run {
+            flex-direction: column;
+            align-items: flex-start;
+
+            &:deep(.main) {
+                flex-wrap: wrap;
+            }
+        }
     }
 
     /* 右半边里的按钮：靠左，按内容宽度，34px 高(图标 20px 比字高，光靠行高压不下来，直接定高) */

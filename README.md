@@ -24,19 +24,20 @@ bash <(curl -sL https://raw.githubusercontent.com/slinxlink/node/main/install.sh
 
 ## 简介
 
-SLINX node 是一个基于 sing-box 核心的节点管理面板，提供完善的证书管理、机场面板对接、一键节点生成，支持通用、Clash 等多种订阅格式。
+SLINX node 是一个基于 sing-box 核心的节点管理面板，提供完善的证书管理、机场面板对接、一键节点生成，支持多种订阅格式
 
 ## 功能
 
-- 🚀 基于 sing-box 核心，支持 VLESS、VMess、Hysteria2、Trojan、TUIC、AnyTLS 协议
-- 📜 证书管理，支持 Let's Encrypt、ZeroSSL，DNS/HTTP 验证
-- 🔗 机场面板对接（SSPanel），自动同步用户与流量
-- 📦 多种订阅格式，支持通用、Clash、Surge、sing-box JSON
-- 👥 多用户管理
-- 📊 实时系统监控、流量统计
-- 🌐 端点管理（WireGuard / Cloudflare WARP），支持一键注册换IP与路由规则绑定
-- 🔍 IP 检测、解锁检测、回程检测
-- 🔄 一键更新，支持核心独立更新
+- 🚀 核心引擎 - 基于 sing-box，资源占用低，转发性能强
+- 🧩 协议支持 - 涵盖主流 TCP 与 UDP 协议，支持完整的参数配置
+- 📦 订阅格式 - 一条链接通吃主流客户端，内置精细分流规则并定时更新
+- 📜 证书管理 - 多种申请方式灵活选择，到期自动续签
+- 🔗 面板对接 - 支持多种机场面板一键接入，用户与流量自动同步
+- 👥 用户管理 - 流量配额、到期时间、周期重置，逐人掌控
+- 📊 实时监控 - 系统负载、流量走向、在线状态，一屏尽览
+- 🌐 端点配置 - 一键接入 WARP，换 IP 与分流随心配置
+- 🔍 节点检测 - IP 质量、连通性检测、回程线路，一查便知
+- 🔄 版本更新 - 面板一键升级，核心版本自由切换
 
 ## 关于本项目
 
@@ -75,15 +76,23 @@ SLINX node 专为普通自建节点用户设计，化繁为简，让搭建节点
 
 当前支持：通用订阅、Clash、Surge、sing-box JSON
 
-Clash/Surge 订阅为完整规则集订阅，包含流媒体、AI、通讯、游戏等分组，规则集每周自动更新。
+凡支持分流的订阅格式，均内置完整规则集，包含流媒体、AI、通讯、游戏等分组，规则集每周自动更新
 
 计划支持：规则集自定义
 
+## 证书
+
+申请方式：DNS 验证、HTTP 验证、手动上传
+
+证书机构：Let's Encrypt、ZeroSSL
+
+DNS 服务商：Cloudflare、阿里云
+
 ## 机场对接
 
-初版只支持对接自研机场
+当前支持：SLINX、[SSPanel](https://github.com/Anankke/SSPanel-UIM)、[Xboard](https://github.com/cedar2025/Xboard)、[V2Board](https://github.com/wyx2685/v2board)
 
-v2 版本计划支持：SSPanel、v2board
+支持一键对接，入站自动生成，用户与流量自动同步
 
 ## 多语言支持
 

@@ -40,10 +40,17 @@ export const saveBoard = (data: BoardData) =>
         body: JSON.stringify(data),
     })
 
-export const connectBoard = (data: { Host: string; NodeID: number; Key: string }) =>
+export const boardTypes = ['SLINX', 'Xboard', 'V2Board', 'SSPanel'].map((value) => ({ label: value, value }))
+
+export const connectBoard = (data: { Type: string; Host: string; NodeID: number; Key: string; Protocol: string }) =>
     request('/api/board/connect', {
         method: 'POST',
         body: JSON.stringify(data),
+    })
+
+export const refreshBoard = (id: number) =>
+    request(`/api/board/${id}/refresh`, {
+        method: 'PUT',
     })
 
 export const deleteBoard = (id: number) =>

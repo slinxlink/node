@@ -13,7 +13,7 @@ func GetVersion(c *gin.Context) {
 }
 
 func CheckUpdate(c *gin.Context) {
-	result, err := update.Check(app.Version)
+	result, err := update.Panel.Check(app.Version)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -22,7 +22,7 @@ func CheckUpdate(c *gin.Context) {
 }
 
 func Update(c *gin.Context) {
-	if err := update.Update(app.Version); err != nil {
+	if err := update.Panel.Update(app.Version); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

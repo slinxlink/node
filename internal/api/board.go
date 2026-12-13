@@ -9,7 +9,7 @@ import (
 	"github.com/slinxlink/node/internal/core"
 	"github.com/slinxlink/node/internal/database"
 	syncer "github.com/slinxlink/node/internal/sync"
-	"github.com/slinxlink/node/internal/sync/slinx"
+	"github.com/slinxlink/node/internal/sync/common"
 	"github.com/slinxlink/node/internal/util"
 )
 
@@ -57,20 +57,16 @@ func SaveBoard(c *gin.Context) {
 }
 
 func ConnectBoard(c *gin.Context) {
-	var req struct {
-		Host   string `json:"Host"`
-		NodeID int    `json:"NodeID"`
-		Key    string `json:"Key"`
-	}
+	var req common.Request
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "参数错误"})
 		return
 	}
 
-	board, ib, err := slinx.Connect(req.Host, req.NodeID, req.Key)
+	board, ib, err := syncer.Connect(req)
 	if err != nil {
 		status := http.StatusBadRequest
-		if errors.Is(err, slinx.ErrSave) {
+		if errors.Is(err, common.ErrSave) {
 			status = http.StatusInternalServerError
 		}
 		c.JSON(status, gin.H{"error": err.Error()})
@@ -80,6 +76,28 @@ func ConnectBoard(c *gin.Context) {
 	syncer.Restart()
 	go core.Default.Apply()
 	c.JSON(http.StatusOK, gin.H{"board": board, "inbound": ib})
+}
+
+func RefreshBoard(c *gin.Context) {
+	id, _ := strconv.Atoi(c.Param("id"))
+	var board database.Board
+	if database.DB.First(&board, id).Error != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "不存在"})
+		return
+	}
+
+	if err := syncer.Refresh(board); err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, common.ErrSave) {
+			status = http.StatusInternalServerError
+		}
+		c.JSON(status, gin.H{"error": err.Error()})
+		return
+	}
+
+	syncer.Restart()
+	go core.Default.Apply()
+	c.JSON(http.StatusOK, gin.H{"message": "ok"})
 }
 
 func DeleteBoard(c *gin.Context) {

@@ -131,7 +131,7 @@
                 </template>
                 <Field>
                     <template #prefix>混淆</template>
-                    <Select v-model:value="form.ObfsType" :items="obfsTypes" />
+                    <Select v-model:value="form.ObfsType" :items="obfsItems" />
                 </Field>
                 <template v-if="form.ObfsType">
                     <Field>
@@ -407,6 +407,7 @@ import Textarea from '@/component/widget/Textarea.vue'
 import Tip from '@/component/widget/Tip.vue'
 import Toggle from '@/component/widget/Toggle.vue'
 import { getCert } from '@/api/cert'
+import { getCore } from '@/api/core'
 import type { Cert } from '@/api/cert'
 import {
     generateECHKeyPair,
@@ -521,6 +522,15 @@ const certItems = computed(() => certs.value.map((c) => ({ label: c.Domain, valu
 const shortIDItems = computed(() => shortIDs.value.map((id) => ({ label: id, value: id })))
 
 // Hysteria 只能用 h3
+// Gecko 混淆要核心 1.14 起才支持
+const coreVersion = ref('')
+const obfsItems = computed(() => {
+    const [major = 0, minor = 0] = coreVersion.value.split('.').map(Number)
+    const low = major === 1 && minor < 14
+
+    return obfsTypes.map((item) => ({ ...item, disabled: low && item.value === 'gecko' }))
+})
+
 const alpnItems = computed(() => (form.value.Protocol === 'hysteria' ? alpns.slice(0, 1) : alpns))
 
 const isTcp = computed(() => ['vless', 'vmess', 'trojan'].includes(form.value.Protocol))
@@ -650,6 +660,8 @@ async function genECH() {
 }
 
 onMounted(async () => {
+    getCore().then((core) => (coreVersion.value = core.Version))
+
     if (props.inbound) {
         certs.value = await getCert()
         fill(props.inbound)
