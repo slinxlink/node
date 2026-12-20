@@ -80,9 +80,8 @@ func anytlsSurge(password string, host string, inbound database.Inbound) string 
 	if inbound.Insecure {
 		fmt.Fprintf(&sb, ", skip-cert-verify=true")
 	}
-	if inbound.UTLS != "" {
-		fmt.Fprintf(&sb, ", client-fingerprint=%s", inbound.UTLS)
-	}
+	sb.WriteString(surgeFingerprint(inbound.UTLS))
+	sb.WriteString(surgeECH(inbound))
 
 	sb.WriteString("\n")
 	return sb.String()

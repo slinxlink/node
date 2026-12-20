@@ -196,7 +196,7 @@ func buildInbound(n Node) (database.Inbound, error) {
 }
 
 func publicKeyOf(privateKey string) (string, error) {
-	invalid := errors.New("Reality 私钥格式错误")
+	invalid := errors.New("节点的 Reality 私钥格式错误")
 
 	raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(privateKey, "="))
 	if err != nil {

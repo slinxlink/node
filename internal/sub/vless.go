@@ -214,3 +214,74 @@ func vlessSingBox(uuid string, host string, inbound database.Inbound) string {
 	data, _ := json.MarshalIndent(out, "        ", "    ")
 	return string(data)
 }
+
+// 参数按 Surge 手册 policies/vless:只支持 TCP、WebSocket,REALITY 只能配 TCP,Vision 要求 TCP 加 TLS 或 REALITY
+func vlessSurge(uuid string, host string, inbound database.Inbound) string {
+	var sb strings.Builder
+
+	fmt.Fprintf(&sb, "%s = vless, %s, %d, username=%s", inbound.Name, host, inbound.Port, uuid)
+
+	raw := inbound.Transport != "websocket"
+
+	if !raw {
+		sb.WriteString(", ws=true")
+		if inbound.WsPath != "" {
+			fmt.Fprintf(&sb, ", ws-path=%s", inbound.WsPath)
+		}
+		if inbound.WsHost != "" {
+			fmt.Fprintf(&sb, ", ws-headers=Host:%s", inbound.WsHost)
+		}
+	}
+
+	switch inbound.TLSType {
+	case "tls":
+		sb.WriteString(", tls=true")
+		if inbound.ServerName != "" {
+			fmt.Fprintf(&sb, ", sni=%s", inbound.ServerName)
+		}
+		// WebSocket 只能走 http/1.1,带上节点的 h2 会连不上,交给 Surge 默认
+		if inbound.ALPN != "" && raw {
+			fmt.Fprintf(&sb, ", alpn=\"%s\"", inbound.ALPN)
+		}
+		if inbound.Insecure {
+			sb.WriteString(", skip-cert-verify=true")
+		}
+		sb.WriteString(surgeECH(inbound))
+	case "reality":
+		if !raw {
+			return ""
+		}
+		fmt.Fprintf(&sb, ", sni=%s, reality-public-key=%s", inbound.RealityServerName, inbound.RealityPublicKey)
+		var shortIDs []string
+		if err := json.Unmarshal([]byte(inbound.RealityShortIDs), &shortIDs); err == nil && len(shortIDs) > 0 && shortIDs[0] != "" {
+			fmt.Fprintf(&sb, ", reality-short-id=%s", shortIDs[0])
+		}
+	}
+
+	secure := inbound.TLSType == "tls" || inbound.TLSType == "reality"
+
+	if raw && secure {
+		if strings.HasPrefix(inbound.Flow, "xtls-rprx-vision") {
+			fmt.Fprintf(&sb, ", flow=%s", inbound.Flow)
+		}
+	}
+
+	if secure {
+		sb.WriteString(surgeFingerprint(inbound.UTLS))
+	}
+
+	sb.WriteString("\n")
+	return sb.String()
+}
+
+// 按手册的对应关系换算;firefox、random 等 Surge 不模仿,不写,走默认 auto
+func surgeFingerprint(utls string) string {
+	switch utls {
+	case "chrome", "edge", "android", "360", "qq":
+		return ", client-fingerprint=chromium-155"
+	case "safari", "ios":
+		return ", client-fingerprint=apple-26"
+	default:
+		return ""
+	}
+}

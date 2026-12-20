@@ -34,19 +34,14 @@ func RulesetRefresh() {
 
 func checkRulesetFiles() {
 	_, errJson := os.Stat(template.RulesetPath)
-	_, errClash := os.Stat(template.ClashTemplatePath)
-	_, errSurge := os.Stat(template.SurgeTemplatePath)
 	_, errSingBox := os.Stat(template.SingBoxTemplatePath)
 
 	if os.IsNotExist(errJson) {
 		RefreshRuleset()
 	} else {
-		if os.IsNotExist(errClash) {
-			template.GenerateClash()
-		}
-		if os.IsNotExist(errSurge) {
-			template.GenerateSurge()
-		}
+		// 每次启动按本地规则重新生成,程序升级后模板改动立即生效
+		template.GenerateClash()
+		template.GenerateSurge()
 	}
 
 	if os.IsNotExist(errSingBox) {

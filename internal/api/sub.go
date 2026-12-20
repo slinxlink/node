@@ -46,6 +46,16 @@ func GetSubscription(c *gin.Context, fs embed.FS) {
 	c.Data(http.StatusOK, "text/plain; charset=utf-8", []byte(result))
 }
 
+func GetSubscriptionIcon(c *gin.Context) {
+	data, err := sub.Icons.ReadFile("icon/" + c.Param("name"))
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	c.Header("Cache-Control", "public, max-age=604800")
+	c.Data(http.StatusOK, "image/png", data)
+}
+
 func GetClashSubscription(c *gin.Context) {
 	token := c.Param("token")
 	result, name := sub.Clash(token)

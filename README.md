@@ -9,7 +9,7 @@
   [![Downloads](https://img.shields.io/github/downloads/slinxlink/node/total.svg)](https://github.com/slinxlink/node/releases/latest)
   [![License](https://img.shields.io/badge/license-MIT-blue.svg?longCache=true)](LICENSE)
   [![Go Reference](https://pkg.go.dev/badge/github.com/slinxlink/node.svg)](https://pkg.go.dev/github.com/slinxlink/node)
-  [![Go Report Card](https://goreportcard.com/badge/github.com/slinxlink/node)](https://goreportcard.com/report/github.com/slinxlink/node)
+  [![Lint](https://github.com/slinxlink/node/actions/workflows/lint.yml/badge.svg)](https://github.com/slinxlink/node/actions/workflows/lint.yml)
 </div>
 
 > [!IMPORTANT]
@@ -113,6 +113,7 @@ v3 版本计划支持：繁体中文、English、Русский、فارسی
 - [Loyalsoldier](https://github.com/Loyalsoldier/clash-rules) — Clash 规则集
 - [ACL4SSR](https://github.com/ACL4SSR/ACL4SSR) — Clash 规则集
 - [Claude](https://claude.ai) — AI 编程助手，本项目大量代码由 Claude 协助完成
+- [Qure](https://github.com/Koolson/Qure) — 订阅策略组图标
 
 ## 友情链接
 

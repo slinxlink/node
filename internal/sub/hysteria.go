@@ -79,16 +79,14 @@ func hysteriaSurge(password string, host string, inbound database.Inbound) strin
 
 	fmt.Fprintf(&sb, "%s = hysteria2, %s, %d, password=%s", inbound.Name, host, inbound.Port, password)
 
-	if inbound.ObfsType == "salamander" {
+	switch inbound.ObfsType {
+	case "salamander":
 		fmt.Fprintf(&sb, ", salamander-password=%s", inbound.ObfsPassword)
+	case "gecko":
+		fmt.Fprintf(&sb, ", gecko-password=%s", inbound.ObfsPassword)
 	}
 
-	if inbound.HopEnabled && inbound.HopPort != "" {
-		fmt.Fprintf(&sb, ", port-hopping=%s", inbound.HopPort)
-		if inbound.HopInterval != "" {
-			fmt.Fprintf(&sb, ", port-hopping-interval=%s", inbound.HopInterval)
-		}
-	}
+	sb.WriteString(surgeHopping(inbound))
 
 	if inbound.ServerName != "" {
 		fmt.Fprintf(&sb, ", sni=%s", inbound.ServerName)
@@ -96,6 +94,8 @@ func hysteriaSurge(password string, host string, inbound database.Inbound) strin
 	if inbound.Insecure {
 		fmt.Fprintf(&sb, ", skip-cert-verify=true")
 	}
+
+	sb.WriteString(surgeECH(inbound))
 
 	sb.WriteString("\n")
 	return sb.String()
@@ -154,4 +154,19 @@ func hysteriaSingBox(password string, host string, inbound database.Inbound) str
 
 	data, _ := json.MarshalIndent(out, "        ", "    ")
 	return string(data)
+}
+
+// Surge 的端口列表用分号分隔,间隔只能是一个秒数,范围取起始值
+func surgeHopping(inbound database.Inbound) string {
+	if !inbound.HopEnabled || inbound.HopPort == "" {
+		return ""
+	}
+
+	hop := ", port-hopping=" + strings.ReplaceAll(inbound.HopPort, ",", ";")
+
+	if interval, _, _ := strings.Cut(inbound.HopInterval, "-"); interval != "" {
+		hop += ", port-hopping-interval=" + interval
+	}
+
+	return hop
 }

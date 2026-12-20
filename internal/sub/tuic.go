@@ -83,22 +83,19 @@ func tuicSurge(uuid string, password string, host string, inbound database.Inbou
 	var sb strings.Builder
 
 	fmt.Fprintf(&sb, "%s = tuic-v5, %s, %d, uuid=%s, password=%s", inbound.Name, host, inbound.Port, uuid, password)
-	if inbound.HopEnabled && inbound.HopPort != "" {
-		fmt.Fprintf(&sb, ", port-hopping=%s", inbound.HopPort)
-		if inbound.HopInterval != "" {
-			fmt.Fprintf(&sb, ", port-hopping-interval=%s", inbound.HopInterval)
-		}
-	}
+	sb.WriteString(surgeHopping(inbound))
 
 	if inbound.ServerName != "" {
 		fmt.Fprintf(&sb, ", sni=%s", inbound.ServerName)
 	}
 	if inbound.ALPN != "" {
-		fmt.Fprintf(&sb, ", alpn=%s", inbound.ALPN)
+		fmt.Fprintf(&sb, ", alpn=\"%s\"", inbound.ALPN)
 	}
 	if inbound.Insecure {
 		fmt.Fprintf(&sb, ", skip-cert-verify=true")
 	}
+
+	sb.WriteString(surgeECH(inbound))
 
 	sb.WriteString("\n")
 	return sb.String()

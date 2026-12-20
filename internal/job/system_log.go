@@ -11,7 +11,6 @@ import (
 )
 
 var lastJobNetIO []net.IOCountersStat
-var lastJobNetTime time.Time
 
 func SystemLog() {
 	go func() {

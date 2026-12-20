@@ -26,7 +26,7 @@ var (
 )
 
 func queryTraffic() (users, inbounds map[string]*Traffic, err error) {
-	conn, err := grpc.Dial("127.0.0.1:2048", grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient("127.0.0.1:2048", grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, nil, err
 	}

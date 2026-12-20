@@ -48,7 +48,7 @@ func Clash(token string) (string, string) {
 	if name == "" {
 		name = "SLINX"
 	}
-	return tpl.RenderClash(proxies), name
+	return withIcons(tpl.RenderClash(proxies), token), name
 }
 
 func Surge(token string) (string, string) {
@@ -72,7 +72,12 @@ func Surge(token string) (string, string) {
 	if name == "" {
 		name = "SLINX"
 	}
-	return tpl.RenderSurge(proxies, names), name
+	conf := withIcons(tpl.RenderSurge(proxies, names), token)
+	if conf != "" {
+		// 必须是第一行:Surge 靠它每天回订阅地址更新,更新失败继续用旧配置
+		conf = fmt.Sprintf("#!MANAGED-CONFIG %s interval=86400 strict=false\n", Url(token)[2]) + conf
+	}
+	return conf, name
 }
 
 // ── 信息查询 ─────────────────────────────────────────────────────────
@@ -218,6 +223,8 @@ func dispatchClash(user database.User, inbound database.Inbound, host string) st
 
 func dispatchSurge(user database.User, inbound database.Inbound, host string) string {
 	switch inbound.Protocol {
+	case "vless":
+		return vlessSurge(user.UUID, host, inbound)
 	case "vmess":
 		return vmessSurge(user.UUID, host, inbound)
 	case "hysteria":
@@ -275,6 +282,19 @@ func getUser(token string) (*database.User, []database.Inbound) {
 	var inbounds []database.Inbound
 	database.DB.Where("id IN ? AND enable = ?", ids, true).Find(&inbounds)
 	return &user, inbounds
+}
+
+func withIcons(conf string, token string) string {
+	base := strings.TrimSuffix(Url(token)[0], token) + "icon"
+	return strings.ReplaceAll(conf, "__ICONS__", base)
+}
+
+// Surge 的 ech-config 要的是 PEM 去掉头尾后的那段 base64
+func surgeECH(inbound database.Inbound) string {
+	if !inbound.ECHEnabled || inbound.ECHConfig == "" {
+		return ""
+	}
+	return ", ech-config=" + extractECHConfig(inbound.ECHConfig)
 }
 
 func extractECHConfig(pem string) string {

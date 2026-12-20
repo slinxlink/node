@@ -146,11 +146,6 @@ type route struct {
 	Final string           `json:"final,omitempty"`
 }
 
-type routeRule struct {
-	IPIsPrivate *bool  `json:"ip_is_private,omitempty"`
-	Outbound    string `json:"outbound,omitempty"`
-}
-
 // ── database loader ──────────────────────────────────────────────────────────
 
 type db struct {

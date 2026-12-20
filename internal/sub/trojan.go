@@ -98,7 +98,6 @@ func trojanSurge(password string, host string, inbound database.Inbound) string 
 	var sb strings.Builder
 
 	fmt.Fprintf(&sb, "%s = trojan, %s, %d, password=%s", inbound.Name, host, inbound.Port, password)
-	fmt.Fprintf(&sb, ", tls=true")
 
 	if inbound.ServerName != "" {
 		fmt.Fprintf(&sb, ", sni=%s", inbound.ServerName)
@@ -106,9 +105,8 @@ func trojanSurge(password string, host string, inbound database.Inbound) string 
 	if inbound.Insecure {
 		fmt.Fprintf(&sb, ", skip-cert-verify=true")
 	}
-	if inbound.UTLS != "" {
-		fmt.Fprintf(&sb, ", client-fingerprint=%s", inbound.UTLS)
-	}
+	sb.WriteString(surgeFingerprint(inbound.UTLS))
+	sb.WriteString(surgeECH(inbound))
 
 	switch inbound.Transport {
 	case "websocket":

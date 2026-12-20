@@ -8,16 +8,6 @@ import (
 	"github.com/slinxlink/node/internal/util"
 )
 
-var clashGroupName = map[string]string{
-	"AI":        "🤖 AI",
-	"MEDIA":     "🎬 媒体",
-	"SOCIAL":    "💬 通讯",
-	"GAME":      "🎮 游戏",
-	"APPLE":     "🍎 苹果",
-	"GOOGLE":    "🔍 谷歌",
-	"MICROSOFT": "Ⓜ️ 微软",
-}
-
 func GenerateClash() {
 	rs, err := LoadRuleset()
 	if err != nil {
@@ -26,7 +16,7 @@ func GenerateClash() {
 	}
 
 	var sb strings.Builder
-	sb.WriteString(`# SLINX Node · Clash 订阅
+	fmt.Fprintf(&sb, `# SLINX Node · Clash 订阅
 mixed-port: 7890
 allow-lan: true
 mode: rule
@@ -36,60 +26,62 @@ external-controller: 0.0.0.0:9090
 proxies: []
 
 proxy-groups:
-  - name: 🚀 代理
+  - name: 代理
     type: select
-    proxies:
+%s    proxies:
 # __PROXIES__
-`)
+`, clashIcon("PROXY"))
 
 	for _, g := range rs.Groups {
 		if g.Name == "_final" {
 			continue
 		}
 		name := g.Name
-		if cn, ok := clashGroupName[g.Name]; ok {
+		if cn, ok := groupTitle[g.Name]; ok {
 			name = cn
 		}
 		defaultFirst := g.Name == "APPLE" || g.Name == "MICROSOFT"
 		fmt.Fprintf(&sb, "  - name: %s\n", name)
 		fmt.Fprintf(&sb, "    type: select\n")
+		sb.WriteString(clashIcon(g.Name))
 		fmt.Fprintf(&sb, "    proxies:\n")
 		if defaultFirst {
-			fmt.Fprintf(&sb, "      - 🎯 直连\n      - 🚀 代理\n")
+			fmt.Fprintf(&sb, "      - 直连\n      - 代理\n      - 阻断\n")
 		} else {
-			fmt.Fprintf(&sb, "      - 🚀 代理\n      - 🎯 直连\n")
+			fmt.Fprintf(&sb, "      - 代理\n      - 直连\n      - 阻断\n")
 		}
 		fmt.Fprintf(&sb, "# __PROXIES__\n")
 	}
 
-	fmt.Fprintf(&sb, `  - name: 🐟 默认
+	fmt.Fprintf(&sb, `  - name: 默认
     type: select
-    proxies:
-      - 🚀 代理
-      - 🎯 直连
+%s    proxies:
+      - 代理
+      - 直连
+      - 阻断
 # __PROXIES__
-  - name: 🎯 直连
+  - name: 直连
     type: select
-    proxies:
+%s    proxies:
       - DIRECT
-  - name: 🛑 阻断
+  - name: 阻断
     type: select
-    proxies:
+%s    proxies:
       - REJECT
 
 rules:
-`)
+`, clashIcon("DEFAULT"), clashIcon("DIRECT"), clashIcon("REJECT"))
 
 	for _, g := range rs.Groups {
 		if g.Name == "_final" {
-			fmt.Fprintf(&sb, "  - GEOIP,LAN,🎯 直连,no-resolve\n")
-			fmt.Fprintf(&sb, "  - GEOSITE,CN,🎯 直连\n")
-			fmt.Fprintf(&sb, "  - GEOIP,CN,🎯 直连\n")
-			fmt.Fprintf(&sb, "  - MATCH,🐟 默认\n")
+			fmt.Fprintf(&sb, "  - GEOIP,LAN,直连,no-resolve\n")
+			fmt.Fprintf(&sb, "  - GEOSITE,CN,直连\n")
+			fmt.Fprintf(&sb, "  - GEOIP,CN,直连\n")
+			fmt.Fprintf(&sb, "  - MATCH,默认\n")
 			continue
 		}
 		name := g.Name
-		if cn, ok := clashGroupName[g.Name]; ok {
+		if cn, ok := groupTitle[g.Name]; ok {
 			name = cn
 		}
 		for _, rule := range g.Rules {

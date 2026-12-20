@@ -159,5 +159,6 @@ func RegisterSubscriptionRoute(engine *gin.Engine, path string, fs embed.FS) {
 		})
 		subscription.GET("/:token/clash", GetClashSubscription)
 		subscription.GET("/:token/surge", GetSurgeSubscription)
+		subscription.GET("/icon/:name", GetSubscriptionIcon)
 	}
 }

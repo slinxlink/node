@@ -136,9 +136,8 @@ func vmessSurge(uuid string, host string, inbound database.Inbound) string {
 		if inbound.ServerName != "" {
 			fmt.Fprintf(&sb, ", sni=%s", inbound.ServerName)
 		}
-		if inbound.UTLS != "" {
-			fmt.Fprintf(&sb, ", client-fingerprint=%s", inbound.UTLS)
-		}
+		sb.WriteString(surgeFingerprint(inbound.UTLS))
+		sb.WriteString(surgeECH(inbound))
 		if inbound.Insecure {
 			fmt.Fprintf(&sb, ", skip-cert-verify=true")
 		}

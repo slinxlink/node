@@ -26,37 +26,48 @@ skip-proxy = 127.0.0.1, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10
 # __PROXIES__
 
 [Proxy Group]
-PROXY = select, # __PROXY_NAMES__
-`)
+代理 = select, # __PROXY_NAMES__%s
+`, surgeIcon("PROXY"))
 
 	for _, g := range rs.Groups {
 		if g.Name == "_final" {
 			continue
+		}
+		name := g.Name
+		if cn, ok := groupTitle[g.Name]; ok {
+			name = cn
 		}
 		defaultFirst := g.Name == "APPLE" || g.Name == "MICROSOFT"
 		if defaultFirst {
-			fmt.Fprintf(&sb, "%s = select, DIRECT, PROXY, # __PROXY_NAMES__\n", g.Name)
+			fmt.Fprintf(&sb, "%s = select, 直连, 代理, 阻断, # __PROXY_NAMES__%s\n", name, surgeIcon(g.Name))
 		} else {
-			fmt.Fprintf(&sb, "%s = select, PROXY, DIRECT, # __PROXY_NAMES__\n", g.Name)
+			fmt.Fprintf(&sb, "%s = select, 代理, 直连, 阻断, # __PROXY_NAMES__%s\n", name, surgeIcon(g.Name))
 		}
 	}
 
-	fmt.Fprintf(&sb, `DEFAULT = select, PROXY, DIRECT, # __PROXY_NAMES__
+	fmt.Fprintf(&sb, `默认 = select, 代理, 直连, 阻断, # __PROXY_NAMES__%s
+直连 = select, DIRECT%s
+阻断 = select, REJECT%s
 
 [Rule]
-`)
+`, surgeIcon("DEFAULT"), surgeIcon("DIRECT"), surgeIcon("REJECT"))
 
 	for _, g := range rs.Groups {
 		if g.Name == "_final" {
-			fmt.Fprintf(&sb, "GEOIP,CN,DIRECT\n")
-			fmt.Fprintf(&sb, "FINAL,DEFAULT\n")
+			fmt.Fprintf(&sb, "RULE-SET,LAN,直连,no-resolve\n")
+			fmt.Fprintf(&sb, "GEOIP,CN,直连\n")
+			fmt.Fprintf(&sb, "FINAL,默认\n")
 			continue
+		}
+		name := g.Name
+		if cn, ok := groupTitle[g.Name]; ok {
+			name = cn
 		}
 		for _, rule := range g.Rules {
 			if strings.HasPrefix(rule, "IP-CIDR") {
-				fmt.Fprintf(&sb, "%s,%s,no-resolve\n", rule, g.Name)
+				fmt.Fprintf(&sb, "%s,%s,no-resolve\n", rule, name)
 			} else {
-				fmt.Fprintf(&sb, "%s,%s\n", rule, g.Name)
+				fmt.Fprintf(&sb, "%s,%s\n", rule, name)
 			}
 		}
 	}

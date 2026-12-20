@@ -18,6 +18,56 @@ const (
 	SingBoxTemplatePath = "data/ruleset/singbox.json"
 )
 
+// 模板里图标地址的占位符,下发时换成订阅端口的地址
+const iconBase = "__ICONS__"
+
+// 订阅里显示的组名,Clash 和 Surge 共用;做多语言时从这里改
+var groupTitle = map[string]string{
+	"AI":        "AI",
+	"MEDIA":     "媒体",
+	"SOCIAL":    "通讯",
+	"GAME":      "游戏",
+	"APPLE":     "苹果",
+	"GOOGLE":    "谷歌",
+	"MICROSOFT": "微软",
+}
+
+var groupIcon = map[string]string{
+	"PROXY":     "Proxy",
+	"AI":        "AI",
+	"MEDIA":     "ForeignMedia",
+	"SOCIAL":    "Telegram",
+	"GAME":      "Game",
+	"APPLE":     "Apple",
+	"GOOGLE":    "Google_Search",
+	"MICROSOFT": "Microsoft",
+	"DEFAULT":   "Global",
+	"DIRECT":    "Direct",
+	"REJECT":    "Reject",
+}
+
+func iconURL(group string) string {
+	name, ok := groupIcon[group]
+	if !ok {
+		return ""
+	}
+	return iconBase + "/" + name + ".png"
+}
+
+func surgeIcon(group string) string {
+	if url := iconURL(group); url != "" {
+		return ", icon-url=" + url
+	}
+	return ""
+}
+
+func clashIcon(group string) string {
+	if url := iconURL(group); url != "" {
+		return "    icon: " + url + "\n"
+	}
+	return ""
+}
+
 type RuleGroup struct {
 	Name  string   `json:"name"`
 	Rules []string `json:"rules"`

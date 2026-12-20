@@ -1,0 +1,28 @@
+name: lint
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      # main.go 嵌入了 web/dist，检查用不到前端产物，放个占位文件
+      - name: 占位
+        run: mkdir -p web/dist && touch web/dist/index.html
+
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
